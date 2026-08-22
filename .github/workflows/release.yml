@@ -81,6 +81,7 @@ jobs:
         run: |
           TAG="${{ github.ref_name }}"
           gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
             packages/**/*.msix \
             packages/**/*.msix.sha256 \
             --title "Window Manager $TAG" \
