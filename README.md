@@ -1,5 +1,7 @@
 # Window Manager for Command Palette
 
+> [English](README.md) | [简体中文](README.zh-CN.md)
+
 A small, Raycast-style window management extension for Microsoft PowerToys Command Palette. All commands work on the monitor that currently contains the focused window, and always respect the monitor work area (taskbars and reserved areas are excluded).
 
 ## Commands
@@ -38,7 +40,7 @@ git clone https://github.com/batkiz/WindowManager.git
 
 ### 2. Manual install
 
-1. Open the latest release on GitHub and download the MSIX matching your CPU: `*_win-x64.msix` for Intel/AMD, `*_win-arm64.msix` for ARM64.
+1. Open the latest release on GitHub and download the MSIX matching your CPU: `WindowManager-<version>-win-x64.msix` for Intel/AMD, `WindowManager-<version>-win-arm64.msix` for ARM64.
 2. Enable Developer Mode if the install is rejected.
 3. Double-click the MSIX, or run `Add-AppxPackage .\WindowManager-0.1.0-win-x64.msix` in PowerShell.
 
