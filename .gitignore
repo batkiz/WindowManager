@@ -3,5 +3,13 @@ obj/
 .vs/
 AppPackages/
 BundleArtifacts/
+artifacts/
+TestResults/
 *.user
 *.pfx
+*.cer
+*.appx
+*.appxbundle
+*.appxupload
+*.msix
+*.msixbundle

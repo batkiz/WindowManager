@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (${{ matrix.platform }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: x64, asset: win-x64 }
+          - { platform: ARM64, asset: win-arm64 }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and create MSIX
+        shell: pwsh
+        run: |
+          dotnet build .\WindowManager\WindowManager.csproj `
+            -c Release `
+            -p:Platform=${{ matrix.platform }} `
+            -p:GenerateAppxPackageOnBuild=true `
+            --nologo
+
+      - name: Prepare artifact
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME.TrimStart('v')
+          $msix = Get-ChildItem -Path .\WindowManager\AppPackages -Recurse -Filter '*.msix' | Select-Object -First 1
+          if (-not $msix) {
+            throw 'No .msix file was produced.'
+          }
+          New-Item -ItemType Directory -Force -Path .\artifacts | Out-Null
+          Copy-Item $msix.FullName ".\artifacts\WindowManager-$tag-${{ matrix.asset }}.msix"
+
+      - name: Upload MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: WindowManager-${{ matrix.asset }}
+          path: artifacts/WindowManager-*.msix
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+
+      - name: Create checksums
+        shell: bash
+        run: |
+          cd packages
+          find . -name '*.msix' -print0 | while IFS= read -r -d '' f; do
+            sha256sum "$f" > "$f.sha256"
+          done
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          gh release create "$TAG" \
+            packages/**/*.msix \
+            packages/**/*.msix.sha256 \
+            --title "Window Manager $TAG" \
+            --generate-notes
