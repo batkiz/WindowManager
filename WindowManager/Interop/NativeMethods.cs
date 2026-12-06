@@ -5,6 +5,7 @@ namespace WindowManager.Interop;
 internal static partial class NativeMethods
 {
     internal const uint MonitorDefaultToNearest = 2;
+    internal const uint SwMaximize = 3;
     internal const uint SwRestore = 9;
     internal const uint SwpNoActivate = 0x0010;
     internal const uint SwpNoOwnerZOrder = 0x0200;
@@ -13,6 +14,9 @@ internal static partial class NativeMethods
     internal const int GwlExStyle = -20;
     internal const long WsExToolWindow = 0x00000080L;
     internal const uint DwmwaCloaked = 14;
+
+    [LibraryImport("shcore.dll")]
+    internal static partial int GetDpiForMonitor(nint monitor, int dpiType, out uint dpiX, out uint dpiY);
 
     internal delegate bool MonitorEnumProc(nint monitor, nint hdc, nint rect, nint data);
 

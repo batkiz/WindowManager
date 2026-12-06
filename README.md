@@ -8,7 +8,8 @@ A small, Raycast-style window management extension for Microsoft PowerToys Comma
 
 | Command | What it does |
 | --- | --- |
-| Almost Max | Fill the work area with a configurable margin (default 32 physical pixels) |
+| Almost Max | Center at 90% of the work area's width and height by default |
+| Reasonable Size | Center at 60% by default, up to 1025 × 900 device-independent pixels |
 | Center Window | Center without changing the window size |
 | Size 80 / Size 60 | Resize to 80% / 60% of the work area, centered |
 | Left / Right / Top / Bottom Half | Snap to a half of the current display |
@@ -58,7 +59,8 @@ Open Command Palette. The Window Manager commands appear under the `Window Manag
 
 Two settings are exposed on the extension's Settings page:
 
-- **Almost Max margin** — physical pixels kept on every side (0-500).
+- **Almost Max size** — enter a percentage such as `90%`, or a plain number from 0 to 500 for a margin in physical pixels. Existing pixel settings still apply.
+- **Reasonable Size percentage** — set the width and height percentage (1–100). The size cap scales with the monitor DPI.
 - **Remember previous bounds** — enables the `Restore Previous Bounds` toggle.
 
 Note: Moving elevated windows is subject to Windows integrity-level restrictions. Run PowerToys elevated if the extension must manage elevated applications.

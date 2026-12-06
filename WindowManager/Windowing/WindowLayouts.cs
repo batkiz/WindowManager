@@ -11,6 +11,28 @@ internal static class WindowLayouts
     public static readonly LayoutRect BottomLeft = new(0, 0.5, 0.5, 0.5);
     public static readonly LayoutRect BottomRight = new(0.5, 0.5, 0.5, 0.5);
 
+    public static PixelRect AlmostMax(PixelRect workArea, string setting)
+    {
+        var value = setting.Trim();
+        if (value.EndsWith('%') && int.TryParse(value.AsSpan(0, value.Length - 1), out var percentage))
+        {
+            return Size(workArea, percentage);
+        }
+
+        return int.TryParse(value, out var margin)
+            ? AlmostMax(workArea, Math.Clamp(margin, 0, 500))
+            : Size(workArea, 90);
+    }
+
+    public static PixelRect ReasonableSize(PixelRect workArea, int percentage, uint dpi)
+    {
+        var size = Size(workArea, percentage);
+        var scale = dpi / 96d;
+        var width = Math.Min(size.Width, (int)Math.Round(1025 * scale));
+        var height = Math.Min(size.Height, (int)Math.Round(900 * scale));
+        return Center(new PixelRect(0, 0, width, height), workArea);
+    }
+
     public static PixelRect AlmostMax(PixelRect workArea, int margin)
     {
         var safeMargin = Math.Clamp(margin, 0, Math.Max(0, Math.Min(workArea.Width, workArea.Height) / 2 - 1));

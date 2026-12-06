@@ -1,7 +1,11 @@
+using WindowManager.Interop;
 using WindowManager.Windowing;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Almost Max accepts percentage and legacy pixel settings", AlmostMaxSettings),
+    ("Reasonable Size scales its cap with display DPI", ReasonableSizeCap),
+    ("window actions preserve state and restore history", WindowActions),
     ("normalized layout uses monitor origin", NormalizedLayoutUsesMonitorOrigin),
     ("adjacent halves share an exact edge", AdjacentHalvesShareEdge),
     ("almost max applies margin", AlmostMaxAppliesMargin),
@@ -77,4 +81,46 @@ static void Equal<T>(T expected, T actual)
     {
         throw new InvalidOperationException($"Expected {expected}, got {actual}");
     }
+}
+
+static void AlmostMaxSettings()
+{
+    var work = new PixelRect(-2000, 0, 2000, 1000);
+    Equal(new PixelRect(-1900, 50, 1800, 900), WindowLayouts.AlmostMax(work, "90%"));
+    Equal(WindowLayouts.AlmostMax(work, "90%"), WindowLayouts.AlmostMax(work, "invalid"));
+    Equal(WindowLayouts.AlmostMax(work, 32), WindowLayouts.AlmostMax(work, "32"));
+    Equal(work, WindowLayouts.AlmostMax(work, "0"));
+}
+
+static void ReasonableSizeCap()
+{
+    var work = new PixelRect(-3840, 0, 3840, 2160);
+    Equal(new PixelRect(-2433, 630, 1025, 900), WindowLayouts.ReasonableSize(work, 60, 96));
+    Equal(new PixelRect(-2945, 432, 2050, 1296), WindowLayouts.ReasonableSize(work, 60, 192));
+    Equal(WindowLayouts.Size(work, 20), WindowLayouts.ReasonableSize(work, 20, 96));
+}
+
+static void WindowActions()
+{
+    var enabled = true;
+    var service = new WindowService(() => enabled);
+    var original = NativeMethods.Bounds;
+    Equal(false, service.MoveForegroundToAdjacentMonitor(1));
+    Equal(false, service.RestorePreviousBounds());
+    Equal(true, NativeMethods.Maximized);
+
+    Equal(true, service.MoveForeground(WindowLayouts.LeftHalf));
+    var left = NativeMethods.Bounds;
+    Equal(true, service.MoveForeground(WindowLayouts.LeftHalf));
+    NativeMethods.RejectMove = true;
+    Equal(false, service.MoveForeground(WindowLayouts.RightHalf));
+    NativeMethods.RejectMove = false;
+    enabled = false;
+    Equal(false, service.RestorePreviousBounds());
+    Equal(left, NativeMethods.Bounds);
+    enabled = true;
+    Equal(true, service.RestorePreviousBounds());
+    Equal(original, NativeMethods.Bounds);
+    Equal(true, service.RestorePreviousBounds());
+    Equal(left, NativeMethods.Bounds);
 }

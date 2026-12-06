@@ -7,7 +7,8 @@ internal sealed class WindowService
     private const uint PositionFlags = NativeMethods.SwpNoActivate | NativeMethods.SwpNoOwnerZOrder | NativeMethods.SwpNoZOrder;
 
     private readonly WindowTargetFinder _targetFinder = new();
-    private readonly Dictionary<nint, PixelRect> _previousBounds = [];
+    private readonly Dictionary<nint, (uint ProcessId, PixelRect Bounds)> _previousBounds = [];
+    private readonly Queue<nint> _historyOrder = new();
     private readonly Func<bool> _rememberPreviousBounds;
 
     public WindowService(Func<bool> rememberPreviousBounds)
@@ -17,7 +18,25 @@ internal sealed class WindowService
 
     public bool MoveForeground(LayoutRect layout) => Transform((_, workArea) => layout.Calculate(workArea));
 
-    public bool MoveForegroundAlmostMax(int margin) => Transform((_, workArea) => WindowLayouts.AlmostMax(workArea, margin));
+    public bool MoveForegroundAlmostMax(string margin) => Transform((_, workArea) => WindowLayouts.AlmostMax(workArea, margin));
+
+    public bool ReasonableSize(int percentage)
+    {
+        var window = _targetFinder.FindTarget();
+        if (window == 0)
+        {
+            return false;
+        }
+
+        var workArea = MonitorService.GetWorkArea(window);
+        var monitor = NativeMethods.MonitorFromWindow(window, NativeMethods.MonitorDefaultToNearest);
+        if (NativeMethods.GetDpiForMonitor(monitor, 0, out var dpi, out _) != 0)
+        {
+            return false;
+        }
+
+        return Apply(window, _ => WindowLayouts.ReasonableSize(workArea, percentage, dpi));
+    }
 
     public bool CenterForeground() => Transform(WindowLayouts.Center);
 
@@ -25,8 +44,8 @@ internal sealed class WindowService
 
     public bool MoveForegroundToAdjacentMonitor(int direction)
     {
-        var window = PrepareTarget();
-        if (window == 0 || !TryGetBounds(window, out var bounds))
+        var window = _targetFinder.FindTarget();
+        if (window == 0)
         {
             return false;
         }
@@ -38,58 +57,76 @@ internal sealed class WindowService
             return false;
         }
 
-        Remember(window, bounds);
-        return Move(window, WindowLayouts.MapToMonitor(bounds, source, target));
+        return Apply(window, bounds => WindowLayouts.MapToMonitor(bounds, source, target));
     }
 
     public bool RestorePreviousBounds()
     {
-        var window = PrepareTarget();
-        if (window == 0 || !_previousBounds.TryGetValue(window, out var previous) || !TryGetBounds(window, out var current))
+        if (!_rememberPreviousBounds())
         {
             return false;
         }
 
-        if (!Move(window, previous))
+        var window = _targetFinder.FindTarget();
+        if (!_previousBounds.TryGetValue(window, out var previous))
         {
             return false;
         }
 
-        _previousBounds[window] = current;
-        return true;
+        NativeMethods.GetWindowThreadProcessId(window, out var processId);
+        return previous.ProcessId == processId && Apply(window, _ => previous.Bounds);
     }
 
     private bool Transform(Func<PixelRect, PixelRect, PixelRect> calculate)
     {
-        var window = PrepareTarget();
-        if (window == 0 || !TryGetBounds(window, out var bounds))
+        var window = _targetFinder.FindTarget();
+        if (window == 0)
         {
             return false;
         }
 
         var workArea = MonitorService.GetWorkArea(window);
-        var target = calculate(bounds, workArea);
-        Remember(window, bounds);
-        return Move(window, target);
+        return Apply(window, bounds => calculate(bounds, workArea));
     }
 
-    private nint PrepareTarget()
+    private bool Apply(nint window, Func<PixelRect, PixelRect> calculate)
     {
-        var window = _targetFinder.FindTarget();
-        if (window != 0 && NativeMethods.IsZoomed(window))
+        var wasMaximized = NativeMethods.IsZoomed(window);
+        if (wasMaximized)
         {
-            _ = NativeMethods.ShowWindow(window, NativeMethods.SwRestore);
+            NativeMethods.ShowWindow(window, NativeMethods.SwRestore);
         }
 
-        return window;
-    }
-
-    private void Remember(nint window, PixelRect bounds)
-    {
-        if (_rememberPreviousBounds())
+        if (!TryGetBounds(window, out var before) || !Move(window, calculate(before)))
         {
-            _previousBounds[window] = bounds;
+            if (wasMaximized)
+            {
+                NativeMethods.ShowWindow(window, NativeMethods.SwMaximize);
+            }
+
+            return false;
         }
+
+        if (_rememberPreviousBounds() && TryGetBounds(window, out var after) && after != before)
+        {
+            NativeMethods.GetWindowThreadProcessId(window, out var processId);
+            if (processId != 0)
+            {
+                if (!_previousBounds.ContainsKey(window))
+                {
+                    if (_historyOrder.Count == 64)
+                    {
+                        _previousBounds.Remove(_historyOrder.Dequeue());
+                    }
+
+                    _historyOrder.Enqueue(window);
+                }
+
+                _previousBounds[window] = (processId, before);
+            }
+        }
+
+        return true;
     }
 
     private static bool TryGetBounds(nint window, out PixelRect bounds)

@@ -8,7 +8,8 @@
 
 | 命令 | 说明 |
 | --- | --- |
-| Almost Max | 以可配置边距（默认 32 物理像素）填满工作区 |
+| Almost Max | 默认取工作区宽、高的 90% 并居中 |
+| Reasonable Size | 默认取工作区宽、高的 60% 并居中，上限为 1025 × 900 个设备独立像素 |
 | Center Window | 保持窗口大小不变，将其居中 |
 | Size 80 / Size 60 | 缩放到工作区的 80% / 60% 并居中 |
 | Left / Right / Top / Bottom Half | 吸附到工作区的左 / 右 / 上 / 下一半 |
@@ -58,7 +59,8 @@ dotnet build .\WindowManager\WindowManager.csproj -p:Platform=x64
 
 扩展设置页提供两个选项：
 
-- **Almost Max margin**：四周保留的物理像素数（0-500）。
+- **Almost Max size**：输入 `90%` 这样的百分比，或输入 0–500 的整数指定四边的物理像素边距。已有的像素边距设置继续生效。
+- **Reasonable Size percentage**：设置宽、高占工作区的百分比（1–100）。尺寸上限随显示器 DPI 缩放。
 - **Remember previous bounds**：开启「恢复之前位置」功能，并支持在两个位置之间来回切换。
 
 注意：移动提权后的窗口时受 Windows 完整性级别限制。如果需要在提权状态下管理窗口，请以管理员身份运行 PowerToys。

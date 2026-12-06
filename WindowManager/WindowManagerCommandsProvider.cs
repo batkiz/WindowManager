@@ -22,7 +22,8 @@ public sealed partial class WindowManagerCommandsProvider : CommandProvider
         var windows = new WindowService(() => _settings.RememberPreviousBounds);
         _commands =
         [
-            Item("almost-max", "Almost Max", "Fill the work area with a configurable margin", WindowGlyph, () => windows.MoveForegroundAlmostMax(_settings.AlmostMaxMargin), true),
+            Item("almost-max", "Almost Max", "Center with a configurable size or margin", WindowGlyph, () => windows.MoveForegroundAlmostMax(_settings.AlmostMaxMargin), true),
+            Item("reasonable-size", "Reasonable Size", "Center at a configurable size capped at 1025 × 900 DIPs", WindowGlyph, () => windows.ReasonableSize(_settings.ReasonablePercentage), true),
             Item("center", "Center Window", "Center without changing the window size", WindowGlyph, windows.CenterForeground),
             Item("size-80", "Size 80", "Set width and height to 80% of the work area", WindowGlyph, () => windows.ResizeForeground(80)),
             Item("size-60", "Size 60", "Set width and height to 60% of the work area", WindowGlyph, () => windows.ResizeForeground(60)),

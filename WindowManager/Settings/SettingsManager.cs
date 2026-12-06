@@ -8,9 +8,15 @@ internal sealed partial class SettingsManager : JsonSettingsManager
 
     private readonly TextSetting _almostMaxMargin = new(
         Namespaced(nameof(AlmostMaxMargin)),
-        "Almost Max margin",
-        "Margin in physical pixels on every side (0-500).",
-        "32");
+        "Almost Max size",
+        "Width and height as a percentage (1%-100%), or a margin in physical pixels (0-500).",
+        "90%");
+
+    private readonly TextSetting _reasonablePercentage = new(
+        Namespaced(nameof(ReasonablePercentage)),
+        "Reasonable Size percentage",
+        "Percentage of each work-area dimension (1-100), capped at 1025 × 900 DIPs.",
+        "60");
 
     private readonly ToggleSetting _rememberPreviousBounds = new(
         Namespaced(nameof(RememberPreviousBounds)),
@@ -18,7 +24,10 @@ internal sealed partial class SettingsManager : JsonSettingsManager
         "Allows Restore Previous Bounds and makes it toggle between the last two sizes.",
         true);
 
-    public int AlmostMaxMargin => int.TryParse(_almostMaxMargin.Value, out var value) ? Math.Clamp(value, 0, 500) : 32;
+    public string AlmostMaxMargin => _almostMaxMargin.Value ?? "90%";
+
+    public int ReasonablePercentage => int.TryParse(_reasonablePercentage.Value?.Trim().TrimEnd('%'), out var value)
+        ? Math.Clamp(value, 1, 100) : 60;
 
     public bool RememberPreviousBounds => _rememberPreviousBounds.Value;
 
@@ -26,6 +35,7 @@ internal sealed partial class SettingsManager : JsonSettingsManager
     {
         FilePath = SettingsJsonPath();
         Settings.Add(_almostMaxMargin);
+        Settings.Add(_reasonablePercentage);
         Settings.Add(_rememberPreviousBounds);
         LoadSettings();
         Settings.SettingsChanged += (_, _) => SaveSettings();
